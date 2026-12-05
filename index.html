@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Gerak 2D — GLB, GLBB, Jatuh Bebas, Vertikal Atas &amp; Parabola</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #172033;
+      --input: #0d1526;
+      --border: #25324b;
+      --border-hi: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --radius: 12px;
+      --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      --mono: "Cascadia Code", Consolas, "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .brand-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .mode-btn:hover {
+      color: var(--text);
+      border-color: #475569;
+    }
+
+    .mode-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    .object-switch {
+      display: flex;
+      gap: 6px;
+      background: var(--input);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .obj-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+
+    .obj-btn.active {
+      background: var(--card);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Main Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 14px;
+      padding: 14px 18px 20px;
+      max-width: 1560px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Canvas Stage */
+    .stage-card {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      background: #070d1a;
+      user-select: none;
+      touch-action: none;
+    }
+
+    @media (max-width: 720px) {
+      .canvas-wrap {
+        height: 360px;
+      }
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #simCanvas:active {
+      cursor: grabbing;
+    }
+
+    .canvas-corner-tl {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-corner-tr {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-pill {
+      appearance: none;
+      border: 1px solid rgba(55, 74, 109, 0.8);
+      background: rgba(11, 17, 32, 0.82);
+      backdrop-filter: blur(6px);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-pill.active {
+      color: #bae6fd;
+      border-color: var(--accent);
+    }
+
+    .mini-pill:hover {
+      color: var(--text);
+    }
+
+    .canvas-scale-tag {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(11, 17, 32, 0.8);
+      border: 1px solid rgba(55, 74, 109, 0.7);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .note-banner {
+      padding: 7px 14px;
+      font-size: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border-top: 1px solid var(--border);
+      color: #bae6fd;
+      display: none;
+    }
+
+    .note-banner.warn {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+    }
+
+    .note-banner.visible {
+      display: block;
+    }
+
+    /* Playback Bar */
+    .playback-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-play {
+      appearance: none;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-play:hover { filter: brightness(1.08); }
+
+    .btn-reset {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover { border-color: var(--accent); }
+
+    .time-scrubber {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .time-scrubber input[type="range"] { flex: 1; }
+
+    .time-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+
+    .time-box input {
+      width: 58px;
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12.5px;
+      text-align: right;
+      outline: none;
+    }
+
+    select.speed-sel {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Live 4-Metric Strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Sidebar Controls */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-box {
+      padding: 14px;
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .link-reset {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .link-reset:hover { text-decoration: underline; }
+
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .param-item {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+
+    .param-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .param-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 3px 7px;
+    }
+
+    .num-wrap input[type="number"] {
+      width: 64px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+    }
+
+    .num-unit {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    .mode-badge-info {
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    /* Simple Summary Box */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .sum-cell {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .sum-cell span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .sum-cell strong {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: #e0f2fe;
+    }
+
+    /* Optional Collapsed Formula Drawer */
+    details.formula-drawer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+
+    details.formula-drawer summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    details.formula-drawer summary:hover {
+      color: var(--text);
+    }
+
+    .formula-content {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      white-space: pre-line;
+      background: var(--input);
+      padding: 9px 11px;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot">2D</div>
+      <span>Simulasi Gerak 2D</span>
+    </div>
+
+    <nav class="mode-tabs" id="modeTabs" aria-label="Pilih Jenis Gerak">
+      <button class="mode-btn" data-mode="glb">GLB</button>
+      <button class="mode-btn" data-mode="glbb">GLBB</button>
+      <button class="mode-btn" data-mode="gjb">Jatuh Bebas</button>
+      <button class="mode-btn" data-mode="gva">Vertikal Atas</button>
+      <button class="mode-btn active" data-mode="parabola">Parabola</button>
+    </nav>
+
+    <div class="object-switch" id="objectSwitch" aria-label="Pilih Objek">
+      <button class="obj-btn active" data-obj="apple">🍎 Apel</button>
+      <button class="obj-btn" data-obj="car">🚗 Mobil</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Canvas + Controls + Readouts -->
+    <section>
+      <div class="card stage-card">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="simCanvas"></canvas>
+
+          <div class="canvas-corner-tl">
+            <button class="mini-pill active" id="btnToggleVectors">Vektor</button>
+            <button class="mini-pill active" id="btnToggleTrail">Titik Jejak</button>
+          </div>
+
+          <div class="canvas-corner-tr">
+            <button class="mini-pill" id="btnZoomIn">+</button>
+            <button class="mini-pill" id="btnZoomOut">−</button>
+            <button class="mini-pill" id="btnResetView">Reset Kamera</button>
+          </div>
+
+          <div class="canvas-scale-tag" id="scaleTag">Skala 1:1</div>
+        </div>
+
+        <div class="note-banner" id="noteBanner"></div>
+
+        <div class="playback-bar">
+          <button class="btn-play" id="btnPlayPause">▶ Putar</button>
+          <button class="btn-reset" id="btnReset">↺ Ulang</button>
+
+          <div class="time-scrubber">
+            <span style="font-size:12px; font-weight:600; color:var(--muted); white-space:nowrap;">Waktu:</span>
+            <input type="range" id="timeSlider" min="0" max="10" step="0.01" value="0" aria-label="Waktu simulasi" />
+            <div class="time-box" title="Ketik waktu (detik)">
+              <span>t =</span>
+              <input type="number" id="timeInput" min="0" step="0.01" value="0.00" />
+              <span>s</span>
+            </div>
+          </div>
+
+          <select class="speed-sel" id="speedSel" title="Kecepatan animasi">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Posisi X (Mendatar)</div>
+          <div class="metric-val" id="valX">0.00 m</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Tinggi Y</div>
+          <div class="metric-val" id="valY">0.00 m</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Kecepatan</div>
+          <div class="metric-val" id="valV">0.00 m/s</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Jarak Tempuh</div>
+          <div class="metric-val" id="valS">0.00 m</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Clean Variable Sliders -->
+    <aside class="sidebar">
+      <div class="card panel-box">
+        <h2 class="panel-title">
+          <span id="modeTitle">Gerak Parabola</span>
+          <button class="link-reset" id="btnDefaultValues">Reset Nilai</button>
+        </h2>
+
+        <div class="param-list">
+          <!-- Tinggi h -->
+          <div class="param-item" id="rowH0">
+            <div class="param-head">
+              <label class="param-name" for="numH0" id="lblH0">Tinggi Awal (h)</label>
+              <div class="num-wrap">
+                <input type="number" id="numH0" min="0" max="5000" step="0.5" value="0" />
+                <span class="num-unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="rngH0" min="0" max="150" step="0.5" value="0" />
+          </div>
+
+          <!-- Jarak s / Target -->
+          <div class="param-item" id="rowDist">
+            <div class="param-head">
+              <label class="param-name" for="numDist" id="lblDist">Target Jarak (s)</label>
+              <div class="num-wrap">
+                <input type="number" id="numDist" min="-5000" max="5000" step="1" value="90" />
+                <span class="num-unit">m</span>
+              </div>
+            </div>
+            <input type="range" id="rngDist" min="0" max="250" step="1" value="90" />
+          </div>
+
+          <!-- Kecepatan v / v0 -->
+          <div class="param-item" id="rowV0">
+            <div class="param-head">
+              <label class="param-name" for="numV0" id="lblV0">Kecepatan Awal (v₀)</label>
+              <div class="num-wrap">
+                <input type="number" id="numV0" min="-500" max="500" step="0.5" value="30" />
+                <span class="num-unit">m/s</span>
+              </div>
+            </div>
+            <input type="range" id="rngV0" min="0" max="100" step="0.5" value="30" />
+          </div>
+
+          <!-- Info khusus GJB (v0 = 0) -->
+          <div class="mode-badge-info" id="gjbNote" style="display:none;">
+            Jatuh Bebas selalu dimulai dari diam (<strong>v₀ = 0 m/s</strong>).
+          </div>
+
+          <!-- Percepatan a (hanya GLBB) -->
+          <div class="param-item" id="rowAccel" style="display:none;">
+            <div class="param-head">
+              <label class="param-name" for="numAccel">Percepatan (a)</label>
+              <div class="num-wrap">
+                <input type="number" id="numAccel" min="-200" max="200" step="0.5" value="4" />
+                <span class="num-unit">m/s²</span>
+              </div>
+            </div>
+            <input type="range" id="rngAccel" min="-20" max="20" step="0.5" value="4" />
+          </div>
+
+          <!-- Sudut (hanya Parabola) -->
+          <div class="param-item" id="rowAngle">
+            <div class="param-head">
+              <label class="param-name" for="numAngle">Sudut (θ)</label>
+              <div class="num-wrap">
+                <input type="number" id="numAngle" min="-89" max="90" step="1" value="45" />
+                <span class="num-unit">°</span>
+              </div>
+            </div>
+            <input type="range" id="rngAngle" min="0" max="90" step="1" value="45" />
+          </div>
+
+          <!-- Durasi Waktu (GLB & GLBB) -->
+          <div class="param-item" id="rowDuration" style="display:none;">
+            <div class="param-head">
+              <label class="param-name" for="numDur">Durasi Waktu (t)</label>
+              <div class="num-wrap">
+                <input type="number" id="numDur" min="0.5" max="300" step="0.5" value="10" />
+                <span class="num-unit">s</span>
+              </div>
+            </div>
+            <input type="range" id="rngDur" min="1" max="30" step="0.5" value="10" />
+          </div>
+
+          <!-- Gravitasi g -->
+          <div class="param-item" id="rowG">
+            <div class="param-head">
+              <label class="param-name" for="numG">Gravitasi (g)</label>
+              <div class="num-wrap">
+                <input type="number" id="numG" min="0" max="100" step="0.1" value="10" />
+                <span class="num-unit">m/s²</span>
+              </div>
+            </div>
+            <input type="range" id="rngG" min="0" max="30" step="0.1" value="10" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Hasil -->
+      <div class="card panel-box">
+        <h2 class="panel-title" style="margin-bottom:8px;">Hasil Akhir</h2>
+        <div class="summary-grid">
+          <div class="sum-cell">
+            <span>Tinggi Maks</span>
+            <strong id="sumHmax">—</strong>
+          </div>
+          <div class="sum-cell">
+            <span>Jarak Akhir</span>
+            <strong id="sumXmax">—</strong>
+          </div>
+          <div class="sum-cell">
+            <span>Waktu Total</span>
+            <strong id="sumTtotal">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rumus Opsional (Tertutup agar layar tidak penuh rumus) -->
+      <details class="formula-drawer">
+        <summary>Lihat Rumus Singkat</summary>
+        <div class="formula-content" id="formulaText"></div>
+      </details>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. PHYSICS ENGINE (GLB, GLBB, GJB, GVA, Parabola)
+         ===================================================================== */
+
+      function snapZero(v, eps = 1e-11) {
+        return Math.abs(v) < eps ? 0 : v;
+      }
+
+      function cosDeg(deg) {
+        const n = ((deg % 360) + 360) % 360;
+        if (n === 90 || n === 270) return 0;
+        if (n === 0) return 1;
+        if (n === 180) return -1;
+        return snapZero(Math.cos((deg * Math.PI) / 180), 1e-12);
+      }
+
+      function sinDeg(deg) {
+        const n = ((deg % 360) + 360) % 360;
+        if (n === 0 || n === 180) return 0;
+        if (n === 90) return 1;
+        if (n === 270) return -1;
+        return snapZero(Math.sin((deg * Math.PI) / 180), 1e-12);
+      }
+
+      function fmt(n, digits = 2) {
+        if (n === null || n === undefined || Number.isNaN(n)) return "—";
+        if (!Number.isFinite(n)) return "∞";
+        return snapZero(n, 1e-9).toFixed(digits);
+      }
+
+      function arcLengthParabola(v0x, v0y, g, t) {
+        if (t <= 0) return 0;
+        const c = Math.abs(v0x);
+        if (c < 1e-9) {
+          if (g <= 1e-12) return Math.abs(v0y) * t;
+          const tPeak = v0y > 0 ? v0y / g : 0;
+          if (t <= tPeak) return Math.max(0, v0y * t - 0.5 * g * t * t);
+          const climb = v0y > 0 ? (v0y * v0y) / (2 * g) : 0;
+          const ft = t - tPeak;
+          const vFall = v0y > 0 ? 0 : -v0y;
+          return climb + vFall * ft + 0.5 * g * ft * ft;
+        }
+        if (g <= 1e-12) return Math.hypot(v0x, v0y) * t;
+        const G = (w) => {
+          const h = Math.hypot(c, w);
+          return 0.5 * (w * h + c * c * Math.asinh(w / c));
+        };
+        return Math.max(0, (G(v0y) - G(v0y - g * t)) / g);
+      }
+
+      function computeSummary(s) {
+        const mode = s.mode;
+        const h0 = Math.max(0, Number(s.h0) || 0);
+        const g = Math.max(0, Number(s.g) || 0);
+        const dur = Math.max(0.5, Number(s.duration) || 10);
+        const dist = Number(s.distance) || 0;
+
+        if (mode === "glb") {
+          const v0 = Number(s.v0) || 0;
+          const xEnd = v0 * dur;
+          const tHit = Math.abs(v0) > 1e-9 && dist / v0 >= 0 ? dist / v0 : null;
+          let info = null;
+          if (tHit !== null && tHit <= dur + 1e-6) {
+            info = `Mencapai jarak ${fmt(dist)} m pada t = ${fmt(tHit)} s.`;
+          }
+          return {
+            mode,
+            x0: 0,
+            h0,
+            v0,
+            v0x: v0,
+            v0y: 0,
+            ax: 0,
+            ay: 0,
+            angle: 0,
+            g,
+            tPeak: null,
+            hMax: h0,
+            tTotal: dur,
+            xMax: xEnd,
+            targetX: dist,
+            tTurn: null,
+            bounds: {
+              minX: Math.min(0, xEnd, dist),
+              maxX: Math.max(0, xEnd, dist, 10),
+              minY: 0,
+              maxY: Math.max(h0, 6),
+            },
+            warning: null,
+            info,
+          };
+        }
+
+        if (mode === "glbb") {
+          const v0 = Number(s.v0) || 0;
+          const a = Number(s.accel) || 0;
+          const xEnd = v0 * dur + 0.5 * a * dur * dur;
+          const tTurn = v0 * a < 0 && Math.abs(a) > 1e-12 ? -v0 / a : null;
+          const xTurn = tTurn !== null && tTurn < dur ? v0 * tTurn + 0.5 * a * tTurn * tTurn : null;
+          const xs = [0, xEnd, dist];
+          if (xTurn !== null) xs.push(xTurn);
+
+          return {
+            mode,
+            x0: 0,
+            h0,
+            v0,
+            v0x: v0,
+            v0y: 0,
+            ax: a,
+            ay: 0,
+            angle: 0,
+            g,
+            tPeak: null,
+            hMax: h0,
+            tTotal: dur,
+            xMax: xEnd,
+            targetX: dist,
+            tTurn,
+            bounds: {
+              minX: Math.min(...xs),
+              maxX: Math.max(...xs, 10),
+              minY: 0,
+              maxY: Math.max(h0, 6),
+            },
+            warning: null,
+            info: tTurn !== null && tTurn <= dur ? `Objek berbalik arah pada t = ${fmt(tTurn)} s.` : null,
+          };
+        }
+
+        if (mode === "gjb") {
+          const x0 = dist;
+          let tTotal = 0;
+          let warning = null;
+          if (h0 <= 1e-9) {
+            warning = "Tinggi masih 0 m. Naikkan tinggi agar objek jatuh.";
+          } else if (g <= 1e-9) {
+            tTotal = dur;
+            warning = "Gravitasi 0 m/s²: objek melayang diam.";
+          } else {
+            tTotal = Math.sqrt((2 * h0) / g);
+          }
+
+          return {
+            mode,
+            x0,
+            h0,
+            v0: 0,
+            v0x: 0,
+            v0y: 0,
+            ax: 0,
+            ay: -g,
+            angle: -90,
+            g,
+            tPeak: null,
+            hMax: h0,
+            tTotal,
+            xMax: x0,
+            targetX: null,
+            bounds: {
+              minX: Math.min(0, x0) - 5,
+              maxX: Math.max(0, x0) + 5,
+              minY: 0,
+              maxY: Math.max(h0, 5),
+            },
+            warning,
+            info: h0 > 0 && g > 0 ? `Tiba di tanah dalam ${fmt(tTotal)} s (kecepatan akhir ${fmt(g * tTotal)} m/s).` : null,
+          };
+        }
+
+        if (mode === "gva") {
+          const x0 = dist;
+          const v0 = Math.max(0, Number(s.v0) || 0);
+          let tPeak = 0;
+          let hMax = h0;
+          let tTotal = 0;
+          let warning = null;
+
+          if (g <= 1e-9) {
+            tTotal = dur;
+            hMax = h0 + v0 * dur;
+            warning = "Gravitasi 0 m/s²: objek terus naik tanpa turun.";
+          } else {
+            tPeak = v0 / g;
+            hMax = h0 + (v0 * v0) / (2 * g);
+            tTotal = (v0 + Math.sqrt(v0 * v0 + 2 * g * h0)) / g;
+            if (v0 === 0 && h0 === 0) warning = "Naikkan kecepatan awal (v₀) atau tinggi (h).";
+          }
+
+          return {
+            mode,
+            x0,
+            h0,
+            v0,
+            v0x: 0,
+            v0y: v0,
+            ax: 0,
+            ay: -g,
+            angle: 90,
+            g,
+            tPeak,
+            hMax,
+            tTotal,
+            xMax: x0,
+            targetX: null,
+            bounds: {
+              minX: Math.min(0, x0) - 5,
+              maxX: Math.max(0, x0) + 5,
+              minY: 0,
+              maxY: Math.max(hMax, 5),
+            },
+            warning,
+            info: g > 0 && tTotal > 0 ? `Puncak ${fmt(hMax)} m pada t = ${fmt(tPeak)} s.` : null,
+          };
+        }
+
+        // Parabola
+        const v0 = Math.max(0, Number(s.v0) || 0);
+        let angle = Number(s.angle);
+        if (Number.isNaN(angle)) angle = 45;
+        if (h0 <= 1e-9 && angle < 0) angle = 0;
+        angle = Math.max(-89, Math.min(90, angle));
+
+        const v0x = snapZero(v0 * cosDeg(angle));
+        const v0y = snapZero(v0 * sinDeg(angle));
+        let tPeak = 0;
+        let hMax = h0;
+        let tTotal = 0;
+        let xLand = 0;
+        let warning = null;
+        let info = null;
+
+        if (g <= 1e-9) {
+          tTotal = v0y < -1e-9 && h0 > 0 ? -h0 / v0y : dur;
+          hMax = Math.max(h0, h0 + v0y * tTotal);
+          xLand = v0x * tTotal;
+          warning = "Gravitasi 0 m/s²: lintasan lurus tanpa lengkungan.";
+        } else if (h0 <= 1e-9 && v0y <= 1e-9) {
+          warning = "Dengan h = 0 m dan sudut 0°, objek tidak terangkat. Naikkan sudut atau tinggi.";
+        } else {
+          tTotal = (v0y + Math.sqrt(v0y * v0y + 2 * g * h0)) / g;
+          tPeak = v0y > 0 ? v0y / g : 0;
+          hMax = v0y > 0 ? h0 + (v0y * v0y) / (2 * g) : h0;
+          xLand = v0x * tTotal;
+          const diff = xLand - dist;
+          info = Math.abs(diff) < 0.35
+            ? `Tepat mengenai target ${fmt(dist)} m!`
+            : `Jatuh di x = ${fmt(xLand)} m (${diff > 0 ? "lewat" : "kurang"} ${fmt(Math.abs(diff))} m dari target).`;
+        }
+
+        return {
+          mode,
+          x0: 0,
+          h0,
+          v0,
+          v0x,
+          v0y,
+          ax: 0,
+          ay: -g,
+          angle,
+          g,
+          tPeak,
+          hMax,
+          tTotal,
+          xMax: xLand,
+          targetX: dist,
+          bounds: {
+            minX: Math.min(0, xLand, dist),
+            maxX: Math.max(0, xLand, dist, 5),
+            minY: 0,
+            maxY: Math.max(hMax, h0, 5),
+          },
+          warning,
+          info,
+        };
+      }
+
+      function evaluateAt(sum, tIn) {
+        const t = Math.max(0, Math.min(sum.tTotal, Number(tIn) || 0));
+
+        if (sum.mode === "glb" || sum.mode === "glbb") {
+          const x = snapZero(sum.v0x * t + 0.5 * sum.ax * t * t);
+          const vx = snapZero(sum.v0x + sum.ax * t);
+          let dist = Math.abs(x);
+          if (sum.tTurn !== null && t > sum.tTurn) {
+            const xt = sum.v0x * sum.tTurn + 0.5 * sum.ax * sum.tTurn * sum.tTurn;
+            dist = Math.abs(xt) + Math.abs(x - xt);
+          }
+          return { t, x, y: sum.h0, vx, vy: 0, speed: Math.abs(vx), ax: sum.ax, ay: 0, distance: dist };
+        }
+
+        const x = snapZero(sum.x0 + sum.v0x * t);
+        const y = snapZero(Math.max(0, sum.h0 + sum.v0y * t - 0.5 * sum.g * t * t));
+        const vx = sum.v0x;
+        const vy = snapZero(sum.v0y - sum.g * t);
+        return {
+          t,
+          x,
+          y,
+          vx,
+          vy,
+          speed: Math.hypot(vx, vy),
+          ax: 0,
+          ay: -sum.g,
+          distance: arcLengthParabola(sum.v0x, sum.v0y, sum.g, t),
+        };
+      }
+
+      const PhysicsEngine = { cosDeg, sinDeg, fmt, computeSummary, evaluateAt };
+      if (typeof module !== "undefined" && module.exports) {
+        module.exports = PhysicsEngine;
+        return;
+      }
+
+      /* =====================================================================
+         2. STATE & DEFAULTS
+         ===================================================================== */
+
+      const MODE_DEFAULTS = {
+        glb:      { title: "Gerak Lurus Beraturan (GLB)", h0: 0,  distance: 100, v0: 15, accel: 0,  angle: 0,   duration: 10, g: 10 },
+        glbb:     { title: "Gerak Lurus Berubah Beraturan (GLBB)", h0: 0, distance: 150, v0: 0, accel: 4, angle: 0, duration: 10, g: 10 },
+        gjb:      { title: "Gerak Jatuh Bebas (GJB)", h0: 45, distance: 0,   v0: 0,  accel: 0,  angle: -90, duration: 10, g: 10 },
+        gva:      { title: "Gerak Vertikal Atas (GVA)", h0: 0, distance: 0,  v0: 30, accel: 0,  angle: 90,  duration: 10, g: 10 },
+        parabola: { title: "Gerak Parabola (2D)", h0: 0, distance: 90, v0: 30, accel: 0, angle: 45, duration: 10, g: 10 },
+      };
+
+      const state = {
+        mode: "parabola",
+        obj: "apple",
+        h0: 0,
+        distance: 90,
+        v0: 30,
+        accel: 4,
+        angle: 45,
+        duration: 10,
+        g: 10,
+        t: 0,
+        playing: false,
+        speed: 1,
+        showVectors: true,
+        showTrail: true,
+        camera: { autoFit: true, centerX: 45, centerY: 15, scale: 8 },
+      };
+
+      let summary = computeSummary(state);
+
+      const el = {
+        modeTabs: document.getElementById("modeTabs"),
+        objectSwitch: document.getElementById("objectSwitch"),
+        modeTitle: document.getElementById("modeTitle"),
+        canvasWrap: document.getElementById("canvasWrap"),
+        simCanvas: document.getElementById("simCanvas"),
+        scaleTag: document.getElementById("scaleTag"),
+        noteBanner: document.getElementById("noteBanner"),
+
+        btnToggleVectors: document.getElementById("btnToggleVectors"),
+        btnToggleTrail: document.getElementById("btnToggleTrail"),
+        btnZoomIn: document.getElementById("btnZoomIn"),
+        btnZoomOut: document.getElementById("btnZoomOut"),
+        btnResetView: document.getElementById("btnResetView"),
+
+        btnPlayPause: document.getElementById("btnPlayPause"),
+        btnReset: document.getElementById("btnReset"),
+        timeSlider: document.getElementById("timeSlider"),
+        timeInput: document.getElementById("timeInput"),
+        speedSel: document.getElementById("speedSel"),
+
+        valX: document.getElementById("valX"),
+        valY: document.getElementById("valY"),
+        valV: document.getElementById("valV"),
+        valS: document.getElementById("valS"),
+
+        sumHmax: document.getElementById("sumHmax"),
+        sumXmax: document.getElementById("sumXmax"),
+        sumTtotal: document.getElementById("sumTtotal"),
+        formulaText: document.getElementById("formulaText"),
+
+        btnDefaultValues: document.getElementById("btnDefaultValues"),
+        rowH0: document.getElementById("rowH0"),
+        lblH0: document.getElementById("lblH0"),
+        numH0: document.getElementById("numH0"),
+        rngH0: document.getElementById("rngH0"),
+
+        rowDist: document.getElementById("rowDist"),
+        lblDist: document.getElementById("lblDist"),
+        numDist: document.getElementById("numDist"),
+        rngDist: document.getElementById("rngDist"),
+
+        rowV0: document.getElementById("rowV0"),
+        lblV0: document.getElementById("lblV0"),
+        numV0: document.getElementById("numV0"),
+        rngV0: document.getElementById("rngV0"),
+        gjbNote: document.getElementById("gjbNote"),
+
+        rowAccel: document.getElementById("rowAccel"),
+        numAccel: document.getElementById("numAccel"),
+        rngAccel: document.getElementById("rngAccel"),
+
+        rowAngle: document.getElementById("rowAngle"),
+        numAngle: document.getElementById("numAngle"),
+        rngAngle: document.getElementById("rngAngle"),
+
+        rowDuration: document.getElementById("rowDuration"),
+        numDur: document.getElementById("numDur"),
+        rngDur: document.getElementById("rngDur"),
+
+        rowG: document.getElementById("rowG"),
+        numG: document.getElementById("numG"),
+        rngG: document.getElementById("rngG"),
+      };
+
+      /* =====================================================================
+         3. CANVAS 2D RENDERING (1:1 Metric Grid, Apel & Mobil)
+         ===================================================================== */
+
+      const ctx = el.simCanvas.getContext("2d");
+
+      function niceStep(raw) {
+        if (raw <= 0 || !Number.isFinite(raw)) return 10;
+        const p = Math.pow(10, Math.floor(Math.log10(raw)));
+        const f = raw / p;
+        if (f <= 1) return 1 * p;
+        if (f <= 2) return 2 * p;
+        if (f <= 5) return 5 * p;
+        return 10 * p;
+      }
+
+      function getViewport() {
+        const w = el.canvasWrap.clientWidth || 800;
+        const h = el.canvasWrap.clientHeight || 500;
+
+        if (state.camera.autoFit) {
+          const b = summary.bounds;
+          const spanX = Math.max(8, b.maxX - b.minX) * 1.18;
+          const spanY = Math.max(6, b.maxY - b.minY) * 1.22;
+          const availW = Math.max(120, w - 90);
+          const availH = Math.max(120, h - 90);
+          const scale = Math.min(availW / spanX, availH / spanY);
+
+          state.camera.scale = scale;
+          state.camera.centerX = (b.minX + b.maxX) * 0.5;
+          const visibleH = availH / scale;
+          state.camera.centerY = b.maxY <= visibleH * 0.9 ? (h * 0.5 - 46) / scale + b.minY : (b.minY + b.maxY) * 0.5;
+        }
+
+        const sc = state.camera.scale;
+        return {
+          w,
+          h,
+          sc,
+          toScreen: (wx, wy) => ({
+            x: w * 0.5 + (wx - state.camera.centerX) * sc,
+            y: h * 0.5 - (wy - state.camera.centerY) * sc,
+          }),
+          toWorld: (sx, sy) => ({
+            x: state.camera.centerX + (sx - w * 0.5) / sc,
+            y: state.camera.centerY - (sy - h * 0.5) / sc,
+          }),
+        };
+      }
+
+      function drawArrow(c, x1, y1, x2, y2, color, lw = 2.4) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        if (Math.hypot(dx, dy) < 4) return;
+        const a = Math.atan2(dy, dx);
+        const hl = 8;
+        c.save();
+        c.strokeStyle = color;
+        c.fillStyle = color;
+        c.lineWidth = lw;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x2 - Math.cos(a) * 4, y2 - Math.sin(a) * 4);
+        c.stroke();
+
+        c.beginPath();
+        c.moveTo(x2, y2);
+        c.lineTo(x2 - hl * Math.cos(a - Math.PI / 6), y2 - hl * Math.sin(a - Math.PI / 6));
+        c.lineTo(x2 - hl * Math.cos(a + Math.PI / 6), y2 - hl * Math.sin(a + Math.PI / 6));
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      function drawApple(c, ax, ay, tilt) {
+        c.save();
+        c.translate(ax, ay - 15);
+        c.rotate(tilt);
+
+        c.strokeStyle = "#92400e";
+        c.lineWidth = 2.4;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(0, -10);
+        c.quadraticCurveTo(1, -16, 4, -19);
+        c.stroke();
+
+        c.fillStyle = "#22c55e";
+        c.beginPath();
+        c.moveTo(1.5, -14);
+        c.quadraticCurveTo(9, -20, 13, -13.5);
+        c.quadraticCurveTo(7, -11, 1.5, -14);
+        c.fill();
+
+        const g = c.createRadialGradient(-4, -4, 3, 0, 0, 17);
+        g.addColorStop(0, "#fb7185");
+        g.addColorStop(0.5, "#ef4444");
+        g.addColorStop(1, "#991b1b");
+        c.fillStyle = g;
+        c.strokeStyle = "#fca5a5";
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(0, -10);
+        c.bezierCurveTo(-6, -14, -15, -9, -14.5, 0);
+        c.bezierCurveTo(-14, 10, -7, 15, -2.5, 14.8);
+        c.quadraticCurveTo(0, 13.5, 2.5, 14.8);
+        c.bezierCurveTo(7, 15, 14, 10, 14.5, 0);
+        c.bezierCurveTo(15, -9, 6, -14, 0, -10);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = "rgba(255,255,255,0.35)";
+        c.beginPath();
+        c.ellipse(-6, -3.5, 2.8, 5.2, -0.35, 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      }
+
+      function drawCar(c, ax, ay, tilt, wheelRot, facing) {
+        c.save();
+        c.translate(ax, ay);
+        c.rotate(tilt);
+        if (facing < 0) c.scale(-1, 1);
+
+        const wy = -6;
+        const wr = 6;
+
+        const g = c.createLinearGradient(0, -24, 0, -6);
+        g.addColorStop(0, "#38bdf8");
+        g.addColorStop(1, "#0369a1");
+
+        c.fillStyle = g;
+        c.strokeStyle = "#bae6fd";
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(-24, -7.5);
+        c.lineTo(-24, -14);
+        c.lineTo(-13, -22);
+        c.lineTo(5, -22.5);
+        c.lineTo(14, -15);
+        c.lineTo(24, -12.5);
+        c.lineTo(25, -7.5);
+        c.lineTo(19.5, -6.5);
+        c.arc(14, wy, wr + 1.4, 0, Math.PI, true);
+        c.lineTo(-8.5, -6.5);
+        c.arc(-14, wy, wr + 1.4, 0, Math.PI, true);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = "#0f172a";
+        c.beginPath();
+        c.moveTo(-11.5, -20);
+        c.lineTo(4, -20.5);
+        c.lineTo(12, -14.5);
+        c.lineTo(-17, -14.5);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = "#fde047";
+        c.fillRect(22.5, -12, 2.8, 3);
+        c.fillStyle = "#f43f5e";
+        c.fillRect(-24.5, -12.5, 2.4, 3);
+
+        [-14, 14].forEach((wx) => {
+          c.save();
+          c.translate(wx, wy);
+          c.rotate(wheelRot);
+          c.fillStyle = "#0f172a";
+          c.strokeStyle = "#94a3b8";
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.arc(0, 0, wr, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+
+          c.strokeStyle = "#cbd5e1";
+          c.lineWidth = 1.1;
+          for (let i = 0; i < 4; i++) {
+            const ang = (i * Math.PI) / 2;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(Math.cos(ang) * 4.5, Math.sin(ang) * 4.5);
+            c.stroke();
+          }
+          c.restore();
+        });
+
+        c.restore();
+      }
+
+      function renderCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const cw = el.canvasWrap.clientWidth || 800;
+        const ch = el.canvasWrap.clientHeight || 500;
+        if (el.simCanvas.width !== Math.round(cw * dpr) || el.simCanvas.height !== Math.round(ch * dpr)) {
+          el.simCanvas.width = Math.round(cw * dpr);
+          el.simCanvas.height = Math.round(ch * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, cw, ch);
+
+        const vp = getViewport();
+        const origin = vp.toScreen(0, 0);
+
+        // Sky & Ground
+        const sky = ctx.createLinearGradient(0, 0, 0, Math.max(80, origin.y));
+        sky.addColorStop(0, "#060b16");
+        sky.addColorStop(1, "#0f1c33");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, cw, ch);
+
+        if (origin.y < ch) {
+          ctx.fillStyle = "#162033";
+          ctx.fillRect(0, Math.max(0, origin.y), cw, ch - Math.max(0, origin.y));
+        }
+
+        // Grid 1:1
+        const step = niceStep(80 / vp.sc);
+        const tl = vp.toWorld(0, 0);
+        const br = vp.toWorld(cw, ch);
+        const sx0 = Math.floor(tl.x / step) * step;
+        const sx1 = Math.ceil(br.x / step) * step;
+        const sy0 = Math.floor(br.y / step) * step;
+        const sy1 = Math.ceil(tl.y / step) * step;
+
+        ctx.font = "500 10.5px Consolas, monospace";
+        ctx.lineWidth = 1;
+
+        for (let wx = sx0; wx <= sx1 + step * 0.01; wx += step) {
+          const sx = vp.toScreen(wx, 0).x;
+          const is0 = Math.abs(wx) < step * 1e-4;
+          ctx.strokeStyle = is0 ? "rgba(148,163,184,0.4)" : "rgba(51,65,85,0.35)";
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, ch);
+          ctx.stroke();
+
+          const ly = Math.min(ch - 12, Math.max(16, origin.y + 14));
+          ctx.fillStyle = is0 ? "#cbd5e1" : "#64748b";
+          ctx.textAlign = "center";
+          ctx.fillText(`${Number(wx.toFixed(2))}m`, sx, ly);
+        }
+
+        for (let wy = sy0; wy <= sy1 + step * 0.01; wy += step) {
+          const sy = vp.toScreen(0, wy).y;
+          const is0 = Math.abs(wy) < step * 1e-4;
+          ctx.strokeStyle = is0 ? "rgba(56,189,248,0.55)" : "rgba(51,65,85,0.32)";
+          ctx.lineWidth = is0 ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(0, sy);
+          ctx.lineTo(cw, sy);
+          ctx.stroke();
+
+          if (!is0 && wy >= 0) {
+            const lx = Math.min(cw - 32, Math.max(28, origin.x - 8));
+            ctx.fillStyle = "#64748b";
+            ctx.textAlign = "right";
+            ctx.fillText(`${Number(wy.toFixed(2))}m`, lx, sy + 3);
+          }
+        }
+
+        // Road surface on ground for GLB/GLBB
+        if ((summary.mode === "glb" || summary.mode === "glbb") && summary.h0 === 0 && origin.y >= -10 && origin.y <= ch + 10) {
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(0, origin.y, cw, 10);
+          ctx.strokeStyle = "rgba(250,204,21,0.45)";
+          ctx.setLineDash([12, 10]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, origin.y + 5);
+          ctx.lineTo(cw, origin.y + 5);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Elevated platform if h0 > 0
+        if (summary.h0 > 0) {
+          const topPt = vp.toScreen(summary.x0, summary.h0);
+          if (summary.mode === "glb" || summary.mode === "glbb") {
+            ctx.fillStyle = "rgba(30,41,59,0.85)";
+            ctx.fillRect(0, topPt.y, cw, 8);
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, topPt.y);
+            ctx.lineTo(cw, topPt.y);
+            ctx.stroke();
+          } else {
+            const pw = 44;
+            ctx.fillStyle = "rgba(30,41,59,0.88)";
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(topPt.x - pw * 0.7, topPt.y, pw, Math.max(0, origin.y - topPt.y));
+            ctx.strokeRect(topPt.x - pw * 0.7, topPt.y, pw, Math.max(0, origin.y - topPt.y));
+          }
+        }
+
+        // Target Flag
+        if (summary.targetX !== null && Number.isFinite(summary.targetX)) {
+          const fy = summary.mode === "glb" || summary.mode === "glbb" ? summary.h0 : 0;
+          const fp = vp.toScreen(summary.targetX, fy);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(fp.x, fp.y);
+          ctx.lineTo(fp.x, fp.y - 30);
+          ctx.stroke();
+
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.moveTo(fp.x, fp.y - 30);
+          ctx.lineTo(fp.x + 17, fp.y - 24);
+          ctx.lineTo(fp.x, fp.y - 18);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = "#fde68a";
+          ctx.font = "600 10.5px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`Target ${fmt(summary.targetX, 0)}m`, fp.x, fp.y + 14);
+        }
+
+        // Full predicted trajectory
+        const N = 120;
+        if (summary.tTotal > 0) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i <= N; i++) {
+            const st = evaluateAt(summary, (summary.tTotal * i) / N);
+            const pt = vp.toScreen(st.x, st.y);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Active path trail
+        const cur = evaluateAt(summary, state.t);
+        if (cur.t > 0) {
+          ctx.save();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          const mSteps = Math.max(2, Math.ceil((cur.t / Math.max(0.01, summary.tTotal)) * N));
+          for (let i = 0; i <= mSteps; i++) {
+            const st = evaluateAt(summary, (cur.t * i) / mSteps);
+            const pt = vp.toScreen(st.x, st.y);
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Periodic dots
+        if (state.showTrail && summary.tTotal > 0) {
+          const dtDot = niceStep(summary.tTotal / 7);
+          for (let ts = dtDot; ts < summary.tTotal - 1e-6; ts += dtDot) {
+            const st = evaluateAt(summary, ts);
+            const pt = vp.toScreen(st.x, st.y);
+            ctx.fillStyle = ts <= cur.t ? "#38bdf8" : "rgba(148,163,184,0.4)";
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Angle arc for Parabola
+        if (summary.mode === "parabola") {
+          const sp = vp.toScreen(0, summary.h0);
+          const rad = (summary.angle * Math.PI) / 180;
+          ctx.save();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (rad >= 0) ctx.arc(sp.x, sp.y, 36, -rad, 0);
+          else ctx.arc(sp.x, sp.y, 36, 0, -rad);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Ground shadow
+        const objPt = vp.toScreen(cur.x, cur.y);
+        if (cur.y > 0.05) {
+          const shPt = vp.toScreen(cur.x, 0);
+          ctx.fillStyle = "rgba(2, 6, 23, 0.5)";
+          ctx.beginPath();
+          ctx.ellipse(shPt.x, shPt.y, 15, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Object sprite (Apel / Mobil)
+        if (state.obj === "apple") {
+          const tilt = (summary.mode === "parabola" || summary.mode === "glb" || summary.mode === "glbb") ? cur.x * 0.12 : 0;
+          drawApple(ctx, objPt.x, objPt.y, tilt);
+        } else {
+          const facing = (summary.mode === "glb" || summary.mode === "glbb") && cur.vx < -0.01 ? -1 : 1;
+          const wheelRot = facing * (cur.x / 0.35);
+          const tilt = summary.mode === "parabola" && cur.y > 0.05 && cur.speed > 0.1
+            ? -Math.atan2(cur.vy, Math.max(0.01, Math.abs(cur.vx))) * 0.55
+            : 0;
+          drawCar(ctx, objPt.x, objPt.y, tilt, wheelRot, facing);
+        }
+
+        // Anchor dot
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#0ea5e9";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(objPt.x, objPt.y, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Simple Vectors (v and g/a)
+        if (state.showVectors) {
+          const ox = objPt.x;
+          const oy = objPt.y - 15;
+          const vScale = 75 / Math.max(20, summary.v0, summary.g * summary.tTotal * 0.6);
+          if (cur.speed > 0.05) {
+            drawArrow(ctx, ox, oy, ox + cur.vx * vScale, oy - cur.vy * vScale, "#10b981", 2.5);
+          }
+          if (Math.abs(cur.ax) > 0.05 || Math.abs(cur.ay) > 0.05) {
+            const axPx = Math.max(-55, Math.min(55, cur.ax * 2.4));
+            const ayPx = Math.max(-55, Math.min(55, -cur.ay * 2.4));
+            drawArrow(ctx, ox, oy, ox + axPx, oy + ayPx, "#f43f5e", 2.2);
+          }
+        }
+
+        el.scaleTag.textContent = `Skala 1:1 • 1 kotak = ${step} m`;
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         4. UI SYNC & CONTROLS
+         ===================================================================== */
+
+      function syncField(rng, num, val, minAllowed = -Infinity) {
+        const v = Math.max(minAllowed, val);
+        num.value = Number(v.toFixed(2));
+        if (v > Number(rng.max)) rng.max = Math.ceil(v * 1.25);
+        if (v < Number(rng.min)) rng.min = Math.floor(v * 1.25);
+        rng.value = v;
+      }
+
+      function updateFormulaSnippet() {
+        const cur = evaluateAt(summary, state.t);
+        let txt = "";
+        if (state.mode === "glb") {
+          txt = `x(t) = v · t\nx(${fmt(cur.t)}) = ${fmt(summary.v0)} × ${fmt(cur.t)} = ${fmt(cur.x)} m`;
+        } else if (state.mode === "glbb") {
+          txt = `x(t) = v₀·t + ½·a·t²  |  v(t) = v₀ + a·t\nx = ${fmt(cur.x)} m  |  v = ${fmt(cur.vx)} m/s`;
+        } else if (state.mode === "gjb") {
+          txt = `y(t) = h₀ − ½·g·t²  |  v(t) = g·t\ny = ${fmt(cur.y)} m  |  v = ${fmt(cur.speed)} m/s  |  t_jatuh = ${fmt(summary.tTotal)} s`;
+        } else if (state.mode === "gva") {
+          txt = `y(t) = h₀ + v₀·t − ½·g·t²  |  h_maks = h₀ + v₀²/(2g)\nh_maks = ${fmt(summary.hMax)} m  |  vᵧ = ${fmt(cur.vy)} m/s`;
+        } else {
+          txt = `x(t) = v₀·cos(θ)·t  |  y(t) = h₀ + v₀·sin(θ)·t − ½·g·t²\nx = ${fmt(cur.x)} m  |  y = ${fmt(cur.y)} m  |  h_maks = ${fmt(summary.hMax)} m`;
+        }
+        el.formulaText.textContent = txt;
+      }
+
+      function refreshVisibilityAndLabels() {
+        const m = state.mode;
+        el.modeTitle.textContent = MODE_DEFAULTS[m].title;
+
+        document.querySelectorAll("#modeTabs .mode-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === m);
+        });
+        document.querySelectorAll("#objectSwitch .obj-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.obj === state.obj);
+        });
+
+        // Show only the inputs relevant to each mode!
+        el.lblH0.textContent = m === "gjb" ? "Tinggi Jatuh (h)" : m === "glb" || m === "glbb" ? "Tinggi Jalur (h)" : "Tinggi Awal (h)";
+        el.lblDist.textContent = m === "gjb" || m === "gva" ? "Posisi Jarak (x)" : "Target Jarak (s)";
+        el.lblV0.textContent = m === "glb" ? "Kecepatan Tetap (v)" : "Kecepatan Awal (v₀)";
+
+        el.rowV0.style.display = m === "gjb" ? "none" : "block";
+        el.gjbNote.style.display = m === "gjb" ? "block" : "none";
+        el.rowAccel.style.display = m === "glbb" ? "block" : "none";
+        el.rowAngle.style.display = m === "parabola" ? "block" : "none";
+        el.rowDuration.style.display = m === "glb" || m === "glbb" ? "block" : "none";
+
+        if (m === "glb" || m === "glbb") {
+          el.rngV0.min = -60;
+          el.numV0.min = -500;
+        } else {
+          el.rngV0.min = 0;
+          el.numV0.min = 0;
+        }
+
+        if (m === "parabola") {
+          const minA = state.h0 > 0 ? -89 : 0;
+          el.rngAngle.min = minA;
+          el.numAngle.min = minA;
+        }
+      }
+
+      function syncAllInputs() {
+        syncField(el.rngH0, el.numH0, state.h0, 0);
+        syncField(el.rngDist, el.numDist, state.distance);
+        syncField(el.rngV0, el.numV0, state.v0, state.mode === "glb" || state.mode === "glbb" ? -Infinity : 0);
+        syncField(el.rngAccel, el.numAccel, state.accel);
+        syncField(el.rngAngle, el.numAngle, state.angle, state.h0 > 0 ? -89 : 0);
+        syncField(el.rngDur, el.numDur, state.duration, 0.5);
+        syncField(el.rngG, el.numG, state.g, 0);
+      }
+
+      function updateView() {
+        const cur = evaluateAt(summary, state.t);
+
+        el.valX.textContent = `${fmt(cur.x)} m`;
+        el.valY.textContent = `${fmt(cur.y)} m`;
+        el.valV.textContent = `${fmt(cur.speed)} m/s`;
+        el.valS.textContent = `${fmt(cur.distance)} m`;
+
+        el.sumHmax.textContent = `${fmt(summary.hMax)} m`;
+        el.sumXmax.textContent = `${fmt(summary.xMax)} m`;
+        el.sumTtotal.textContent = `${fmt(summary.tTotal)} s`;
+
+        if (summary.warning) {
+          el.noteBanner.textContent = summary.warning;
+          el.noteBanner.className = "note-banner warn visible";
+        } else if (summary.info) {
+          el.noteBanner.textContent = summary.info;
+          el.noteBanner.className = "note-banner visible";
+        } else {
+          el.noteBanner.className = "note-banner";
+        }
+
+        const tMaxSafe = Math.max(0.01, summary.tTotal);
+        el.timeSlider.max = tMaxSafe;
+        el.timeSlider.step = Math.min(0.01, tMaxSafe / 200);
+        el.timeSlider.value = state.t;
+        if (document.activeElement !== el.timeInput) {
+          el.timeInput.value = fmt(state.t, 2);
+        }
+
+        el.btnPlayPause.textContent = state.playing ? "⏸ Jeda" : state.t >= summary.tTotal && summary.tTotal > 0 ? "↺ Putar Ulang" : "▶ Putar";
+
+        updateFormulaSnippet();
+        renderCanvas();
+      }
+
+      function recompute(resetTime = false) {
+        summary = computeSummary(state);
+        if (resetTime) state.t = 0;
+        else state.t = Math.max(0, Math.min(summary.tTotal, state.t));
+        refreshVisibilityAndLabels();
+        syncAllInputs();
+        updateView();
+      }
+
+      function switchMode(m) {
+        if (!MODE_DEFAULTS[m]) return;
+        state.playing = false;
+        state.mode = m;
+        Object.assign(state, MODE_DEFAULTS[m]);
+        state.camera.autoFit = true;
+        recompute(true);
+      }
+
+      function bindPair(rng, num, key, sanitize) {
+        const apply = (raw, fromTyping = false) => {
+          const v = parseFloat(raw);
+          if (Number.isNaN(v)) return;
+          state[key] = sanitize ? sanitize(v) : v;
+          state.playing = false;
+          if (fromTyping) {
+            if (state[key] > Number(rng.max)) rng.max = Math.ceil(state[key] * 1.25);
+            if (state[key] < Number(rng.min)) rng.min = Math.floor(state[key] * 1.25);
+            rng.value = state[key];
+            summary = computeSummary(state);
+            state.t = Math.min(state.t, summary.tTotal);
+            refreshVisibilityAndLabels();
+            updateView();
+          } else {
+            recompute(false);
+          }
+        };
+        rng.addEventListener("input", () => apply(rng.value, false));
+        num.addEventListener("change", () => apply(num.value, false));
+        num.addEventListener("input", () => {
+          if (num.value !== "" && num.value !== "-") apply(num.value, true);
+        });
+      }
+
+      bindPair(el.rngH0, el.numH0, "h0", (v) => {
+        const h = Math.max(0, v);
+        if (state.mode === "parabola" && h === 0 && state.angle < 0) state.angle = 0;
+        return h;
+      });
+      bindPair(el.rngDist, el.numDist, "distance");
+      bindPair(el.rngV0, el.numV0, "v0", (v) => (state.mode === "glb" || state.mode === "glbb" ? v : Math.max(0, v)));
+      bindPair(el.rngAccel, el.numAccel, "accel");
+      bindPair(el.rngAngle, el.numAngle, "angle", (v) => Math.max(state.h0 > 0 ? -89 : 0, Math.min(90, v)));
+      bindPair(el.rngDur, el.numDur, "duration", (v) => Math.max(0.5, v));
+      bindPair(el.rngG, el.numG, "g", (v) => Math.max(0, v));
+
+      el.modeTabs.addEventListener("click", (e) => {
+        const b = e.target.closest(".mode-btn");
+        if (b) switchMode(b.dataset.mode);
+      });
+
+      el.objectSwitch.addEventListener("click", (e) => {
+        const b = e.target.closest(".obj-btn");
+        if (!b) return;
+        state.obj = b.dataset.obj;
+        refreshVisibilityAndLabels();
+        renderCanvas();
+      });
+
+      el.btnDefaultValues.addEventListener("click", () => switchMode(state.mode));
+
+      el.btnPlayPause.addEventListener("click", () => {
+        if (summary.tTotal <= 0) return;
+        if (state.playing) state.playing = false;
+        else {
+          if (state.t >= summary.tTotal - 1e-4) state.t = 0;
+          state.playing = true;
+        }
+        updateView();
+      });
+
+      el.btnReset.addEventListener("click", () => {
+        state.playing = false;
+        state.t = 0;
+        updateView();
+      });
+
+      el.timeSlider.addEventListener("input", () => {
+        state.playing = false;
+        state.t = parseFloat(el.timeSlider.value) || 0;
+        updateView();
+      });
+
+      el.timeInput.addEventListener("input", () => {
+        if (el.timeInput.value === "" || el.timeInput.value === "-") return;
+        state.playing = false;
+        const v = parseFloat(el.timeInput.value);
+        if (!Number.isNaN(v)) {
+          state.t = Math.max(0, Math.min(summary.tTotal, v));
+          updateView();
+        }
+      });
+
+      el.timeInput.addEventListener("change", () => {
+        state.playing = false;
+        const v = parseFloat(el.timeInput.value);
+        if (!Number.isNaN(v)) state.t = Math.max(0, Math.min(summary.tTotal, v));
+        updateView();
+      });
+
+      el.speedSel.addEventListener("change", () => {
+        state.speed = parseFloat(el.speedSel.value) || 1;
+      });
+
+      el.btnToggleVectors.addEventListener("click", () => {
+        state.showVectors = !state.showVectors;
+        el.btnToggleVectors.classList.toggle("active", state.showVectors);
+        renderCanvas();
+      });
+
+      el.btnToggleTrail.addEventListener("click", () => {
+        state.showTrail = !state.showTrail;
+        el.btnToggleTrail.classList.toggle("active", state.showTrail);
+        renderCanvas();
+      });
+
+      function zoomAt(factor, sx, sy) {
+        const vp = getViewport();
+        const before = vp.toWorld(sx, sy);
+        state.camera.autoFit = false;
+        state.camera.scale = Math.max(0.25, Math.min(180, state.camera.scale * factor));
+        const after = getViewport().toWorld(sx, sy);
+        state.camera.centerX += before.x - after.x;
+        state.camera.centerY += before.y - after.y;
+        renderCanvas();
+      }
+
+      el.btnZoomIn.addEventListener("click", () => zoomAt(1.25, (el.simCanvas.clientWidth || 800) / 2, (el.simCanvas.clientHeight || 500) / 2));
+      el.btnZoomOut.addEventListener("click", () => zoomAt(0.8, (el.simCanvas.clientWidth || 800) / 2, (el.simCanvas.clientHeight || 500) / 2));
+      el.btnResetView.addEventListener("click", () => {
+        state.camera.autoFit = true;
+        renderCanvas();
+      });
+
+      let drag = null;
+      el.simCanvas.addEventListener("pointerdown", (e) => {
+        el.simCanvas.setPointerCapture(e.pointerId);
+        drag = { x: e.clientX, y: e.clientY, cx: state.camera.centerX, cy: state.camera.centerY };
+      });
+      el.simCanvas.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        state.camera.autoFit = false;
+        state.camera.centerX = drag.cx - (e.clientX - drag.x) / state.camera.scale;
+        state.camera.centerY = drag.cy + (e.clientY - drag.y) / state.camera.scale;
+        renderCanvas();
+      });
+      el.simCanvas.addEventListener("pointerup", () => { drag = null; });
+      el.simCanvas.addEventListener("pointerleave", () => { drag = null; });
+      el.simCanvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const r = el.simCanvas.getBoundingClientRect();
+        zoomAt(e.deltaY < 0 ? 1.15 : 0.87, e.clientX - r.left, e.clientY - r.top);
+      }, { passive: false });
+
+      window.addEventListener("resize", renderCanvas);
+
+      let lastTs = null;
+      function loop(ts) {
+        if (lastTs !== null && state.playing) {
+          const dt = Math.min(0.05, (ts - lastTs) / 1000) * state.speed;
+          state.t += dt;
+          if (state.t >= summary.tTotal) {
+            state.t = summary.tTotal;
+            state.playing = false;
+          }
+          updateView();
+        }
+        lastTs = ts;
+        requestAnimationFrame(loop);
+      }
+
+      recompute(true);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
